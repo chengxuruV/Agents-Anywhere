@@ -89,6 +89,8 @@ export class MergedSessionItem {
   public readonly pinned: boolean;
   public readonly unread: boolean;
   public readonly updatedAt: string;
+  public readonly projectRoot: string;
+  public readonly projectName: string;
 
   public constructor(
     deviceId: string,
@@ -100,6 +102,8 @@ export class MergedSessionItem {
     pinned: boolean,
     unread: boolean,
     updatedAt: string,
+    projectRoot: string = "",
+    projectName: string = "",
   ) {
     this.deviceId = deviceId;
     this.sessionId = sessionId;
@@ -110,6 +114,23 @@ export class MergedSessionItem {
     this.pinned = pinned;
     this.unread = unread;
     this.updatedAt = updatedAt;
+    this.projectRoot = projectRoot;
+    this.projectName = projectName;
+  }
+
+  public projectCwd(): string {
+    const root: string = this.projectRoot.trim();
+    return root.length > 0 ? root : this.cwd;
+  }
+
+  public projectDisplayName(): string {
+    const name: string = this.projectName.trim();
+    if (name.length > 0) {
+      return name;
+    }
+    const cwd: string = this.projectCwd();
+    const parts: Array<string> = cwd.split("/");
+    return parts.length > 0 ? parts[parts.length - 1] : cwd;
   }
 
   public key(): string {
@@ -380,6 +401,8 @@ export class AppStore {
             !s.pinned,
             s.unread,
             s.updatedAt,
+            s.projectRoot,
+            s.projectName,
           ),
         );
       } else {
@@ -405,6 +428,8 @@ export class AppStore {
           s.pinned,
           false,
           s.updatedAt,
+          s.projectRoot,
+          s.projectName,
         ),
       );
     }
@@ -855,6 +880,8 @@ export class AppStore {
                 s.pinned === true,
                 s.unread === true,
                 s.updatedAt,
+                s.projectRoot ?? "",
+                s.projectName ?? "",
               ),
             );
           }

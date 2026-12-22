@@ -959,9 +959,11 @@ export class SessionSummary {
   public pinned?: boolean;
   public archived?: boolean;
   public hidden?: boolean;
+  public projectRoot?: string;
+  public projectName?: string;
   public updatedAt: string;
 
-  public constructor(id: string, title: string, agent: string, deviceId: string, cwd: string, state: string, unread: boolean | undefined, pinned: boolean | undefined, archived: boolean | undefined, hidden: boolean | undefined, updatedAt: string) {
+  public constructor(id: string, title: string, agent: string, deviceId: string, cwd: string, state: string, unread: boolean | undefined, pinned: boolean | undefined, archived: boolean | undefined, hidden: boolean | undefined, updatedAt: string, projectRoot?: string, projectName?: string) {
     this.id = id;
     this.title = title;
     this.agent = agent;
@@ -972,6 +974,8 @@ export class SessionSummary {
     this.pinned = pinned;
     this.archived = archived;
     this.hidden = hidden;
+    this.projectRoot = projectRoot;
+    this.projectName = projectName;
     this.updatedAt = updatedAt;
   }
 
@@ -995,6 +999,12 @@ export class SessionSummary {
     if (value.hidden !== undefined) {
       obj.set("hidden", JsonCodecs.bool.encode(value.hidden));
     }
+    if (value.projectRoot !== undefined) {
+      obj.set("project_root", JsonCodecs.string.encode(value.projectRoot));
+    }
+    if (value.projectName !== undefined) {
+      obj.set("project_name", JsonCodecs.string.encode(value.projectName));
+    }
     obj.set("updated_at", JsonCodecs.string.encode(value.updatedAt));
     return JsonValue.fromObject(obj);
   }
@@ -1013,6 +1023,8 @@ export class SessionSummary {
       JsonCodecs.decodeOptional<boolean>(obj, "archived", path, JsonCodecs.bool),
       JsonCodecs.decodeOptional<boolean>(obj, "hidden", path, JsonCodecs.bool),
       JsonCodecs.decodeRequired<string>(obj, "updated_at", path, JsonCodecs.string),
+      JsonCodecs.decodeOptional<string>(obj, "project_root", path, JsonCodecs.string),
+      JsonCodecs.decodeOptional<string>(obj, "project_name", path, JsonCodecs.string),
     );
   }
 

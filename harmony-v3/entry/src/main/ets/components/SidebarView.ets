@@ -261,19 +261,22 @@ export struct SidebarView {
     const byKey: Map<string, Array<MergedSessionItem>> = new Map<string, Array<MergedSessionItem>>();
     const metaDev: Map<string, string> = new Map<string, string>();
     const metaCwd: Map<string, string> = new Map<string, string>();
+    const metaName: Map<string, string> = new Map<string, string>();
 
     for (let i = 0; i < sessions.length; i++) {
       const s: MergedSessionItem = sessions[i];
-      if (s.pinned || s.cwd.length === 0) {
+      const projectCwd: string = s.projectCwd();
+      if (s.pinned || projectCwd.length === 0) {
         continue;
       }
-      const key: string = s.deviceId + "::" + s.cwd;
+      const key: string = s.deviceId + "::" + projectCwd;
       const existing: Array<MergedSessionItem> | undefined = byKey.get(key);
       if (existing === undefined) {
         order.push(key);
         byKey.set(key, [s]);
         metaDev.set(key, s.deviceId);
-        metaCwd.set(key, s.cwd);
+        metaCwd.set(key, projectCwd);
+        metaName.set(key, s.projectDisplayName());
       } else {
         existing.push(s);
       }
@@ -284,8 +287,9 @@ export struct SidebarView {
       const key: string = order[i];
       const cwd: string = metaCwd.get(key) ?? "";
       const devId: string = metaDev.get(key) ?? "";
+      const name: string = metaName.get(key) ?? projectBasename(cwd);
       const list: Array<MergedSessionItem> = byKey.get(key) ?? [];
-      out.push(new SidebarProjectGroup(key, devId, cwd, projectBasename(cwd), list));
+      out.push(new SidebarProjectGroup(key, devId, cwd, name, list));
     }
     return out;
   }
@@ -310,7 +314,7 @@ export struct SidebarView {
     const out: Array<MergedSessionItem> = [];
     for (let i = 0; i < visible.length; i++) {
       const s: MergedSessionItem = visible[i];
-      if (!s.pinned && s.cwd.length === 0 && this.matchesFilter(s)) {
+      if (!s.pinned && s.projectCwd().length === 0 && this.matchesFilter(s)) {
         out.push(s);
       }
     }
@@ -428,7 +432,7 @@ export struct SidebarView {
     const all: Array<MergedSessionItem> = this.drillAllSessions();
     const out: Array<MergedSessionItem> = [];
     for (let i = 0; i < all.length; i++) {
-      if (!all[i].pinned && all[i].cwd.length === 0) {
+      if (!all[i].pinned && all[i].projectCwd().length === 0) {
         out.push(all[i]);
       }
     }
