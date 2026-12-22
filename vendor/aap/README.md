@@ -12,11 +12,17 @@ change behavior there, then re-vendor. Do not edit the tarballs by hand.
 | Tarball | Built from | Source directory |
 | --- | --- | --- |
 | `anywhere-labs-aap-0.1.0.tgz` | `ddfd305a40057c2348c6eb565d0051b266a4542a` | `packages/aap-ts` |
-| `anywhere-labs-aap-adapter-acp-0.1.0.tgz` | `ddfd305a40057c2348c6eb565d0051b266a4542a` | `adapters/acp` |
+| `anywhere-labs-aap-adapter-acp-0.1.0.tgz` | `24571e12899f2cb44ab479503c8220818887e1ed` | `adapters/acp` |
 | `anywhere-labs-aap-adapter-agy-0.1.0.tgz` | `ddfd305a40057c2348c6eb565d0051b266a4542a` | `adapters/agy` |
 | `anywhere-labs-aap-adapter-claude-0.1.0.tgz` | `ddfd305a40057c2348c6eb565d0051b266a4542a` | `adapters/claude` |
 | `anywhere-labs-aap-adapter-codex-0.1.0.tgz` | `ddfd305a40057c2348c6eb565d0051b266a4542a` | `adapters/codex` |
 | `anywhere-labs-aap-adapter-pi-0.1.0.tgz` | `ddfd305a40057c2348c6eb565d0051b266a4542a` | `adapters/pi` |
+
+`24571e12899f2cb44ab479503c8220818887e1ed` ([#41](https://github.com/anywhere-labs/anywhere-agent-protocol/pull/41), on top of `ddfd305`) keeps the workspace an agent really runs in
+(`_meta.nativeCwd`, spelled `zcode/nativeCwd` by the ZCode bridge) apart from the project root a listing shows as `cwd`, resolves relative
+`fs/read_text_file` paths against that workspace, and publishes a session-list entry's `_meta` as the session `ext`, merging later listings.
+It lets a host group sessions by the project the entry names instead of by the agent's scratch workspace. The five other packages are
+identical to `ddfd305`.
 
 `ddfd305` ([#37](https://github.com/anywhere-labs/anywhere-agent-protocol/pull/37)) caches native `aap-adapter-agy` load metadata (`GetCascadeModelConfigData`, `FetchAdminControls`, `GetSlashCommands`) and summary-known permission presets per backend (eliminating full `GetAllCascadeTrajectories` scans on every conversation open), decouples concurrent `Handoff` reads and unrelated session `acquire()` calls from the global lifecycle barrier while pinning idle retirement, adds a 1.5s TTL cache on OS `desktopRunning()` probes, and adds bounded LRU disk eviction (`512` entries / `256 MiB`) to `MediaCache`.
 
@@ -26,7 +32,9 @@ change behavior there, then re-vendor. Do not edit the tarballs by hand.
 
 `5f133f9` ([#30](https://github.com/anywhere-labs/anywhere-agent-protocol/pull/30)) speeds up `aap-adapter-agy` native hydration via `CLIENT_TRAJECTORY_VERBOSITY_PROD_UI`, recovers huge or payload-truncated trajectories (>4k steps or `steps.length < numTotalSteps`) via `GetCascadeTrajectorySteps` (Sidecar plugin `0.1.6`) / paged `StreamAgentStateUpdates` with fail-safe fallback to `transcript.jsonl`, parallelizes independent metadata RPCs and recent `GetTurnDiff` / `GetRevertPreview` checks with foreground-priority background backfill, formats `CORTEX_STEP_TYPE_GENERIC` `stepRenderInfo`, canonicalizes native permission modes to `DEFAULT_AGY_MODES`, filters empty 0-step `native/summaries` placeholders, fixes Electron `app.asar` version reads, `CLEARED` terminal states, and `gitFolder` URIs; enforces weak-to-strong reasoning effort ordering across ACP, AGY, Codex, Claude, and Pi adapters; and upgrades `adapters/codex/bridge` (`v0.2.0`) with HTTP/1.1 TLS ALPN for WebSocket upgrades, unconstrained `workspace_backend_origin` backfill for Codex Desktop 0.179+, `--service-dir` persistent daemon mode, and Bearer-authenticated `GET /aa/health`.
 
-`9bf32d3` ([#29](https://github.com/anywhere-labs/anywhere-agent-protocol/pull/29)) keeps Codex child approvals and questions with their originating conversation. The five other packages have identical contents.
+`9bf32d3` ([#29](https://github.com/anywhere-labs/anywhere-agent-protocol/pull/29)) keeps Codex child approvals and questions with their originating conversation. The five non-ACP packages have identical contents.
+
+Local ZCode support patch: the ACP tarball also forwards ACP `session/list` entry `_meta` into AAP session `ext`; display cwd remains the entry cwd while `zcode/nativeCwd` drives resume/load/fork and relative filesystem reads.
 
 `0c2f636` (PRs `#25`, `#26`, `#27`) merges: `#25` (`aap-adapter-codex` opt-in desktop App Server handoff via per-thread lock routing, zombie-turn steer recovery fixing `Cannot steer: no active turn to steer` after stopped turns, paginated `model/list`, config-backed default model/effort, atomic `setSelections`, 0-turn rewind header/usage/children cleanup, and anti-silent-privilege-escalation on historical resume); `#26` (`aap-adapter-agy` Connect RPC Sidecar/managed backend support, per-conversation permission mode annotations, and model/thought/rewind fixes; Connector v3 keeps `transport: "acp"` as the default unless `AA_AGY_TRANSPORT=native` is set); and `#27` (`packages/aap-ts` `resetTimelineEpoch` isolating cached/in-flight sends, `aap-adapter-claude` validating 0-turn conversation rewind before `rewindFiles` + reading user/project settings & env defaults + atomic `setSelections` rollback, `aap-adapter-pi` preserving pre-send/0-turn selections across worker respawn + clearing 0-turn/branched usage + per-model thinking levels, and `aap-adapter-acp` isolating historical sessions from new-session defaults + buffering early setup updates + skipping disabled/no-op RPCs + projecting legacy `current_mode_update`/`current_model_update`).
 `0940eef` (PR `#22`) fixes `aap-adapter-codex` `thread/list` to send `modelProviders: []` (with legacy fallback) and raises the refresh cap to 2000 so threads across all Codex model providers are listed; reads Codex's own configured/active providers via `modelProvider/list` (with `config/read` fallback), locks sessions whose recorded `modelProvider` is not configured (`capabilities.send.reason = "model_provider_not_configured"` + optional `ext["codex/*"]` provider metadata while preserving read-only `thread/read` history), and adds the `continue_with_provider` session action that forks history onto a chosen active Codex provider via `thread/fork` and returns `created_session`.
@@ -64,7 +72,7 @@ SHA-256 of the files:
 
 ```
 222fbf84b6935411dfb737608e51ef0b8740f562daca57941e83db2a4c7cd9aa  anywhere-labs-aap-0.1.0.tgz
-1080806f03f16a5ba9058f99ad1f49647a342a7d0b06f76bcbde8d078974c1c2  anywhere-labs-aap-adapter-acp-0.1.0.tgz
+883f196782e267e7344de0fc4bbfaf458efaaa490d84f3ba9044e5f7de035ea3  anywhere-labs-aap-adapter-acp-0.1.0.tgz
 87cd0c2f3dd2fbf2634131cc6ffb76234b6aa354c20544cc7a42f4dcd575206d  anywhere-labs-aap-adapter-agy-0.1.0.tgz
 ef1a93bd2391bef0846e586bac32870e7b99138059400520ba420850e73a412c  anywhere-labs-aap-adapter-claude-0.1.0.tgz
 011fcbbf77184c8fc746e3d2d587fd8cdce1142ea1422c9053af58b702b0713f  anywhere-labs-aap-adapter-codex-0.1.0.tgz
